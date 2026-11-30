@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#131E29">
+<meta name="description" content="MediCore AI — منصة تشغيل المستشفى الذكية (نموذج أولي). وحدة وكيل الصيدلية تعمل تجريبياً على بيانات اصطناعية داخل المتصفح دون اتصال بالإنترنت.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23131E29'/%3E%3Cpath d='M21 12h6v9h9v6h-9v9h-6v-9h-9v-6h9z' fill='%23E6EBEF'/%3E%3C/svg%3E">
+<title>MediCore AI — منصة تشغيل المستشفى الذكية</title>
+<style>
+/* ===== نظام الألوان: مستخرج من شعار MediCore (كحلي-فحمي، برتقالي، فضي) ===== */
+:root{
+  --navy:#131E29;        /* كحلي-فحمي من خلفية الشعار */
+  --brand:#C65A12;       /* البرتقالي من الشعار (مُعتم قليلاً ليتباين مع النص الأبيض) */
+  --brand-dark:#9E4609;
+  --brand-soft:#FDEBDC;
+  --accent:#F7931E;      /* البرتقالي المشع: التمييز والخط النبضي */
+  --silver:#C9D1D8;      /* الفضي من الشعار */
+  --bg:#F3F5F7;
+  --card:#FFFFFF;
+  --line:#D9E0E6;
+  --muted:#5B6A76;
+  --sev-critical:#B3261E;
+  --sev-high:#D9622B;
+  --sev-medium:#B7790A;
+  --sev-info:#2F6DB5;
+  --sev-ok:#1E8E5A;
+  --st-live:#1E8E5A;
+  --st-pilot:#C65A12;
+  --st-planned:#6B7B86;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(19,30,41,.06),0 6px 18px rgba(19,30,41,.07);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--navy);
+  font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;
+  line-height:1.75;font-size:16px;
+}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled,input:disabled{opacity:.5;cursor:not-allowed}
+
+/* ===== الترويسة ===== */
+.top{
+  background:linear-gradient(120deg,#0B131B 0%,var(--navy) 60%,#2A1A0E 100%);
+  border-bottom:3px solid var(--accent);
+  color:#fff;padding:14px 18px;
+  display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;
+}
+.brand{display:flex;gap:12px;align-items:center;min-width:0}
+.brand svg{flex:0 0 auto}
+.brand h1{font-size:1.25rem;margin:0;line-height:1.2}
+.brand small{display:block;opacity:.85;font-size:.78rem;letter-spacing:.02em;direction:ltr;text-align:right}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:2px 10px;font-size:.78rem}
+.badge.warn{background:var(--accent);color:var(--navy);border-color:var(--accent);font-weight:700}
+.role{display:flex;gap:6px;align-items:center;font-size:.85rem}
+.role select{font:inherit;border-radius:8px;border:0;padding:5px 8px;color:var(--navy);max-width:200px}
+
+/* ===== التبويبات ===== */
+.tabs{
+  display:flex;gap:4px;overflow-x:auto;padding:8px 10px;background:var(--card);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;
+  -webkit-overflow-scrolling:touch;
+}
+.tab{
+  flex:0 0 auto;border:0;background:transparent;font:inherit;color:var(--muted);
+  padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:600;white-space:nowrap;
+}
+.tab[aria-selected="true"]{background:var(--brand-soft);color:var(--brand-dark)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.subnav .tab{border:1px solid var(--line);background:var(--card)}
+.subnav .tab[aria-selected="true"]{border-color:var(--brand)}
+
+main{max-width:980px;margin:0 auto;padding:16px 14px 40px}
+h2{font-size:1.15rem;margin:18px 0 10px;color:var(--navy)}
+h3{font-size:1.02rem;margin:14px 0 6px}
+p.lead{color:var(--muted);margin:4px 0 12px}
+.empty{color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);padding:14px;text-align:center}
+code{direction:ltr;unicode-bidi:isolate;background:#EEF2F5;border-radius:6px;padding:0 5px;font-size:.88em}
+
+/* ===== المؤشرات ===== */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);border-top:4px solid var(--c,var(--brand))}
+.kpi-val{display:block;font-size:1.6rem;font-weight:800;color:var(--c,var(--navy));line-height:1.2}
+.kpi-label{font-size:.85rem;color:var(--muted)}
+.sev-critical{--c:var(--sev-critical)}
+.sev-high{--c:var(--sev-high)}
+.sev-medium{--c:var(--sev-medium)}
+.sev-info{--c:var(--sev-info)}
+.sev-ok{--c:var(--sev-ok)}
+
+/* ===== بطاقة الصنف ===== */
+.list{display:grid;gap:10px}
+.item{
+  background:var(--card);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);
+  border-right:6px solid var(--c,var(--line));
+}
+.item-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.item-head strong{font-size:1.02rem}
+.meta{font-size:.82rem;color:var(--muted);direction:ltr;text-align:right}
+.pill{
+  display:inline-block;background:var(--c,#6B7B86);color:#fff;border-radius:999px;
+  padding:1px 11px;font-size:.8rem;font-weight:700;white-space:nowrap;
+}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;margin:8px 0;font-size:.9rem;color:var(--muted)}
+.facts b{color:var(--navy)}
+.why{margin:6px 0 0;font-size:.92rem}
+.sugg{margin:6px 0 0;font-size:.88rem;color:var(--brand-dark);background:var(--brand-soft);border-radius:8px;padding:4px 10px;display:inline-block}
+
+/* ===== طبقات المنصة والوحدات ===== */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.card h3{margin-top:0}
+.card p{margin:4px 0;font-size:.92rem}
+.status{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:700;color:#fff;background:var(--s,#6B7B86)}
+.st-live{--s:var(--st-live)}
+.st-pilot{--s:var(--st-pilot)}
+.st-planned{--s:var(--st-planned)}
+table.mods{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);font-size:.9rem}
+table.mods th,table.mods td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+table.mods th{background:#EEF2F5;font-weight:700}
+.you{color:var(--brand-dark);font-weight:700}
+.tablewrap{overflow-x:auto}
+ul.bul{margin:4px 0;padding-inline-start:20px;font-size:.92rem}
+ul.bul li{margin:2px 0}
+.gate{background:#FFF6EA;border-inline-start:4px solid var(--accent);border-radius:8px;padding:8px 12px;margin-top:10px;font-size:.9rem}
+
+/* ===== الأدوات ===== */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px}
+.btn{
+  background:var(--brand);color:#fff;border:1px solid var(--brand);border-radius:10px;
+  padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;
+}
+.btn:hover:not(:disabled){background:var(--brand-dark)}
+.btn.ghost{background:var(--card);color:var(--brand-dark);border-color:var(--brand)}
+.btn.ghost:hover:not(:disabled){background:var(--brand-soft)}
+select.filter{font:inherit;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+textarea{
+  width:100%;min-height:200px;direction:ltr;text-align:left;font-family:Consolas,"Courier New",monospace;
+  font-size:.85rem;border:1px solid var(--line);border-radius:var(--radius);padding:10px;background:var(--card);color:var(--navy);
+}
+pre.report{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;
+  white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:.92rem;line-height:1.9;margin:0;
+}
+ul.plain{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+ul.plain li{background:var(--card);border-radius:10px;padding:8px 12px;box-shadow:var(--shadow);font-size:.9rem}
+.lvl{font-weight:700;margin-inline-end:6px}
+.lvl-error{color:var(--sev-critical)}
+.lvl-warn{color:var(--sev-medium)}
+.lvl-info{color:var(--sev-info)}
+.notice{background:var(--brand-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;color:var(--brand-dark);margin:8px 0}
+
+footer{max-width:980px;margin:0 auto;padding:0 14px 28px;color:var(--muted);font-size:.82rem}
+footer p{margin:4px 0}
+
+#toast{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;
+  transition:.25s;pointer-events:none;max-width:90vw;font-size:.92rem;box-shadow:var(--shadow);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (min-width:720px){
+  .item-head strong{font-size:1.08rem}
+  .tab{padding:9px 16px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+      <rect x="1" y="1" width="46" height="46" rx="12" fill="#131E29" stroke="#F7931E" stroke-width="2"/>
+      <path d="M21 12h6v9h9v6h-9v9h-6v-9h-9v-6h9z" fill="#E6EBEF"/>
+      <path d="M5 41h9l3-6 4 9 4-13 3 4h15" stroke="#F7931E" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>MediCore AI</h1>
+      <small>Intelligent Hospital Operations Platform · Low Cost — High Impact</small>
+    </div>
+  </div>
+  <div class="badges" aria-label="حالة النموذج">
+    <span class="badge warn">نموذج أولي</span>
+    <span class="badge">بيانات اصطناعية</span>
+    <span class="badge">دون اتصال</span>
+  </div>
+  <label class="role">الدور:
+    <select id="role" aria-label="الدور المعلن للجلسة"></select>
+  </label>
+</header>
+
+<nav class="tabs" id="modNav" role="tablist" aria-label="وحدات المنصة"></nav>
+
+<main>
+  <!-- ===== المنصة (الرئيسية) ===== -->
+  <section id="view-home" class="view" hidden>
+    <h2>طبقات المنصة</h2>
+    <p class="lead">المنصة من أربع طبقات. هذا النموذج يغطي جزءاً صغيراً منها، والحالة الفعلية لكل طبقة مذكورة صراحة.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>1. MediCore Box <span class="status st-planned">مخطط</span></h3>
+        <p>خادم محلي داخل المستشفى (Debian + Docker).</p>
+        <p>هذا النموذج يعمل داخل المتصفح بلا خادم، ولم يُربط بعد بأي خادم.</p>
+      </div>
+      <div class="card">
+        <h3>2. الأنظمة التشغيلية <span class="status st-planned">مخطط</span></h3>
+        <p>الاستقبال، الصيدلية، المختبر والأشعة، إدارة الأجهزة.</p>
+        <p>يُنظر في ERPNext/Frappe للإدارة والمخزون عند الحاجة.</p>
+      </div>
+      <div class="card">
+        <h3>3. وكيل MediCore AI <span class="status st-pilot">نموذج تجريبي</span></h3>
+        <p>وكيل الصيدلية فقط، على بيانات اصطناعية.</p>
+        <p>الحسابات بقواعد ثابتة قابلة للاختبار، ولا يوجد نموذج لغوي متصل بعد.</p>
+      </div>
+      <div class="card">
+        <h3>4. واجهات الأدوار <span class="status st-pilot">نموذج تجريبي</span></h3>
+        <p>كل دور يرى الوحدات المصرح له بها فقط.</p>
+        <p>هذا إخفاء في الواجهة وليس تحكماً حقيقياً بالصلاحيات؛ فرض الصلاحيات يكون على الخادم لاحقاً.</p>
+      </div>
+    </div>
+
+    <h2>المبادئ التي تحكم المنصة</h2>
+    <ul class="bul card">
+      <li>العمل المحلي أولاً، ولا يتوقف الاستقبال والمخزون الأساسيان على الإنترنت.</li>
+      <li>لا يتخذ الذكاء الاصطناعي قرارات سريرية، ولا يشخّص أو يصف علاجاً.</li>
+      <li>الإجراءات الحساسة تتطلب موافقة بشرية، وبعضها ممنوع على الوكيل.</li>
+      <li>كل مستخدم يحصل على الحد الأدنى من الصلاحيات اللازمة لعمله.</li>
+      <li>كل عملية مهمة مسجلة في سجل تدقيق لا يُحذف.</li>
+      <li>لا يُقدَّم أي نظام على أنه معتمد طبياً أو جاهز سريرياً دون إثبات ذلك.</li>
+      <li>بيانات الاختبار منفصلة عن بيانات المستشفى الحقيقية.</li>
+    </ul>
+
+    <h2>وحدات المنصة</h2>
+    <div class="tablewrap"><table class="mods">
+      <thead><tr><th>الوحدة</th><th>الحالة</th><th>المرحلة</th><th>الوصول لدورك</th></tr></thead>
+      <tbody id="modTable"></tbody>
+    </table></div>
+    <p class="lead">المرحلة الحالية: <b>المرحلة الأولى</b> — نموذج أولي لوكيل الصيدلية على بيانات اصطناعية، دون أي تعديل فعلي على المخزون.</p>
+  </section>
+
+  <!-- ===== الصيدلية (الوحدة العاملة) ===== -->
+  <section id="view-pharmacy" class="view" hidden>
+    <h2>وكيل الصيدلية وإدارة المخزون</h2>
+    <p class="lead">يحلل المخزون ويحسب مدة التغطية ومخاطر النفاد وانتهاء الصلاحية. للقراءة والتحليل فقط.</p>
+    <nav class="subnav" role="tablist" aria-label="أقسام الصيدلية">
+      <button class="tab" role="tab" data-sub="dash" aria-selected="true">الملخص</button>
+      <button class="tab" role="tab" data-sub="analysis" aria-selected="false">تحليل الأصناف</button>
+      <button class="tab" role="tab" data-sub="report" aria-selected="false">التقرير</button>
+      <button class="tab" role="tab" data-sub="data" aria-selected="false">البيانات</button>
+    </nav>
+
+    <div id="sub-dash" class="sub">
+      <h3>ملخص الحالة</h3>
+      <div id="kpis" class="kpis"></div>
+      <h3>أصناف تحتاج انتباهاً</h3>
+      <div id="topList" class="list"></div>
+    </div>
+
+    <div id="sub-analysis" class="sub" hidden>
+      <p class="lead">مدة التغطية = الرصيد ÷ متوسط الاستهلاك اليومي. الترتيب من الأخطر إلى الأقل خطورة.</p>
+      <div class="toolbar">
+        <label>عرض:
+          <select id="filter" class="filter">
+            <option value="attention">تحتاج انتباهاً</option>
+            <option value="all">كل الأصناف</option>
+            <option value="critical">حرجة فقط</option>
+            <option value="high">مرتفعة فقط</option>
+            <option value="medium">متوسطة فقط</option>
+            <option value="info">للمتابعة</option>
+            <option value="ok">سليمة</option>
+          </select>
+        </label>
+      </div>
+      <div id="analysisList" class="list"></div>
+    </div>
+
+    <div id="sub-report" class="sub" hidden>
+      <p class="lead">التقرير للمراجعة البشرية فقط. لا يُرسل إلى أي جهة خارجية، ولا يُنفَّذ منه أي إجراء تلقائياً.</p>
+      <div class="toolbar">
+        <button class="btn" id="btnRebuild">إعادة بناء التقرير</button>
+        <button class="btn ghost" id="btnCopy">نسخ</button>
+        <button class="btn ghost" id="btnDownload">تنزيل (Markdown)</button>
+      </div>
+      <pre id="reportOut" class="report"></pre>
+    </div>
+
+    <div id="sub-data" class="sub" hidden>
+      <h3>استيراد بيانات المخزون</h3>
+      <div class="notice">لجداول المخزون فقط. <b>لا تُدخل بيانات مرضى أو أي بيانات شخصية.</b> الصيغة: CSV بأعمدة <code>id, name, batch, qty, avg_daily_use, min_level, expiry, lead_time_days, supplier</code>، وتاريخ الصلاحية بصيغة YYYY-MM-DD.</div>
+      <p id="importNote" class="lead"></p>
+      <textarea id="csvInput" spellcheck="false" aria-label="محتوى ملف CSV"></textarea>
+      <div class="toolbar">
+        <button class="btn" id="btnAnalyzeText">تحليل النص</button>
+        <label class="btn ghost" id="fileLabel" style="cursor:pointer">
+          رفع ملف CSV
+          <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+        </label>
+        <button class="btn ghost" id="btnSample">تحميل بيانات تجريبية</button>
+        <button class="btn ghost" id="btnTemplate">قالب فارغ</button>
+      </div>
+      <h3>ملاحظات جودة البيانات</h3>
+      <ul id="issues" class="plain"></ul>
+    </div>
+  </section>
+
+  <!-- ===== الوحدات المخططة (تُعرض بحالتها الحقيقية) ===== -->
+  <section id="view-planned" class="view" hidden>
+    <div id="plannedBody"></div>
+  </section>
+
+  <!-- ===== الصلاحيات والتدقيق ===== -->
+  <section id="view-audit" class="view" hidden>
+    <h2>الصلاحيات وسجل التدقيق</h2>
+    <h3>من يرى ماذا</h3>
+    <div class="tablewrap"><table class="mods">
+      <thead><tr><th>الوحدة</th><th>الأدوار المصرح لها</th></tr></thead>
+      <tbody id="accessTable"></tbody>
+    </table></div>
+    <h3>سجل التدقيق</h3>
+    <p class="lead">يُسجَّل كل استيراد وتحليل وتقرير وتصدير وتغيير دور. لا يمكن حذف السجل من الواجهة.</p>
+    <div class="toolbar">
+      <button class="btn ghost" id="btnExportAudit">تصدير السجل (JSON)</button>
+    </div>
+    <ul id="auditList" class="plain"></ul>
+  </section>
+</main>
+
+<footer>
+  <p>MediCore AI نموذج أولي وأداة دعم تشغيلي تجريبية. لا يمثل نظاماً معتمداً طبياً أو سريرياً، ولا يصدر أي قرار سريري أو علاجي.</p>
+  <p>لا يتصل التطبيق بأي خادم أو واجهة برمجية؛ تُعالج البيانات داخل متصفحك فقط. الدور المعلن هنا للتسجيل وعرض الوحدات، ولا يوجد تحقق من الهوية في هذا الإصدار.</p>
+  <p>يعمل التطبيق دون إنترنت بعد تحميله مرة واحدة.</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== طبقة المنطق: دالّات نقية بلا DOM — قابلة للاختبار ===== -->
+<script id="core">
+;(function(){
+'use strict';
+
+/** إعدادات قابلة للتعديل (أيام) */
+const CFG = Object.freeze({
+  DEFAULT_LEAD_TIME_DAYS: 7,  // مدة التوريد الافتراضية إذا لم تُدخل
+  HIGH_DAYS: 7,               // تغطية أقل من هذا العدد = مرتفعة
+  MEDIUM_DAYS: 14,            // تغطية أقل من هذا العدد = متوسطة
+  SAFETY_DAYS: 14,            // هدف التغطية عند اقتراح إعادة التوريد
+  EXPIRY_HIGH_DAYS: 30,       // انتهاء صلاحية خلال هذه المدة = متوسطة/مرتفعة
+  EXPIRY_INFO_DAYS: 60        // انتهاء خلال هذه المدة = للمتابعة
+});
+
+const SEV_RANK  = Object.freeze({ok:0, info:1, medium:2, high:3, critical:4});
+const SEV_LABEL = Object.freeze({ok:'سليم', info:'للمتابعة', medium:'متوسط', high:'مرتفع', critical:'حرج'});
+const HEADERS   = Object.freeze(['id','name','batch','qty','avg_daily_use','min_level','expiry','lead_time_days','supplier']);
+const REQUIRED  = Object.freeze(['id','name','qty','avg_daily_use','expiry']);
+
+/* ---------- أدوات التاريخ والأرقام ---------- */
+function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function parseISODate(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s).trim());
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], da = +m[3];
+  const d = new Date(y, mo - 1, da);
+  if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return null;
+  return d;
+}
+function toISO(d){
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function daysBetween(from, to){
+  return Math.round((startOfDay(to) - startOfDay(from)) / 86400000);
+}
+function toNumber(s){
+  if (s === '' || s == null) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+function round1(x){ return Math.round(x * 10) / 10; }
+
+/* ---------- قراءة CSV ---------- */
+function splitCSVLine(line){
+  const out = []; let cur = ''; let quoted = false;
+  for (let i = 0; i < line.length; i++){
+    const ch = line[i];
+    if (quoted){
+      if (ch === '"'){
+        if (line[i + 1] === '"'){ cur += '"'; i++; }
+        else quoted = false;
+      } else cur += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ','){ out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+/**
+ * يحوّل نص CSV إلى أصناف صالحة + قائمة ملاحظات.
+ * الصفوف التي فيها خطأ إلزامي تُستبعد ولا تدخل التحليل.
+ */
+function parseCSV(text, opts){
+  const items = [];
+  const issues = [];
+  const seen = new Set();
+  const lines = String(text || '').replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim() !== '');
+
+  if (lines.length === 0){
+    issues.push({row: 0, level: 'error', msg: 'الملف فارغ'});
+    return {items, issues};
+  }
+  const header = splitCSVLine(lines[0]).map(h => h.toLowerCase());
+  const missing = REQUIRED.filter(h => !header.includes(h));
+  if (missing.length){
+    issues.push({row: 1, level: 'error', msg: 'أعمدة إلزامية مفقودة: ' + missing.join('، ')});
+    return {items, issues};
+  }
+
+  for (let i = 1; i < lines.length; i++){
+    const row = i + 1;
+    const cells = splitCSVLine(lines[i]);
+    const get = k => { const idx = header.indexOf(k); return idx >= 0 ? (cells[idx] == null ? '' : cells[idx]) : ''; };
+
+    const id = get('id'), name = get('name');
+    const errors = [];
+    if (!id) errors.push('المعرّف (id) فارغ');
+    else if (seen.has(id)) errors.push('معرّف مكرر: ' + id);
+    if (!name) errors.push('اسم الصنف فارغ');
+
+    const qty = toNumber(get('qty'));
+    if (qty === null || qty < 0) errors.push('الرصيد (qty) يجب أن يكون رقماً صفراً أو أكبر');
+    const use = toNumber(get('avg_daily_use'));
+    if (use === null || use < 0) errors.push('متوسط الاستهلاك اليومي (avg_daily_use) غير صالح');
+    const expiry = parseISODate(get('expiry'));
+    if (!expiry) errors.push('تاريخ الصلاحية (expiry) يجب أن يكون بصيغة YYYY-MM-DD');
+
+    if (errors.length){
+      errors.forEach(msg => issues.push({row, id, level: 'error', msg: msg + ' — استُبعد السطر'}));
+      continue;
+    }
+
+    let minLevel = toNumber(get('min_level'));
+    if (minLevel === null || minLevel < 0){
+      if (get('min_level') !== '') issues.push({row, id, level: 'warn', msg: 'min_level غير صالح؛ اعتُبر 0'});
+      minLevel = 0;
+    }
+    let lead = toNumber(get('lead_time_days'));
+    if (lead === null || lead < 0){
+      if (get('lead_time_days') !== '') issues.push({row, id, level: 'warn', msg: 'lead_time_days غير صالح؛ استُخدم الافتراض ' + CFG.DEFAULT_LEAD_TIME_DAYS + ' يوم'});
+      else issues.push({row, id, level: 'info', msg: 'مدة التوريد غير مدخلة؛ استُخدم الافتراض ' + CFG.DEFAULT_LEAD_TIME_DAYS + ' يوم'});
+      lead = CFG.DEFAULT_LEAD_TIME_DAYS;
+    }
+
+    seen.add(id);
+    items.push({
+      id, name, batch: get('batch'), supplier: get('supplier'),
+      qty, avgDailyUse: use, minLevel, leadTime: lead,
+      expiry: toISO(expiry)
+    });
+  }
+  return {items, issues};
+}
+
+/* ---------- التحليل (حسابات حتمية قابلة للاختبار) ---------- */
+function analyzeItem(it, today){
+  const flags = [];
+  const add = (sev, code, text) => flags.push({sev, code, text});
+  const expDays = daysBetween(today, parseISODate(it.expiry));
+  const daysLeft = it.avgDailyUse > 0 ? round1(it.qty / it.avgDailyUse) : null;
+
+  // المخزون
+  if (it.qty === 0){
+    add('critical', 'out_of_stock', 'الرصيد صفر');
+  } else if (it.avgDailyUse === 0){
+    add('info', 'no_usage', 'لا يوجد استهلاك مسجل، لذلك لا يمكن تقدير مدة التغطية');
+  } else if (daysLeft <= it.leadTime){
+    add('critical', 'below_lead', 'يكفي ' + daysLeft + ' يوم فقط، وهي أقل من أو تساوي مدة التوريد المعتادة (' + it.leadTime + ' يوم)');
+  } else if (daysLeft <= CFG.HIGH_DAYS){
+    add('high', 'low_cover', 'يكفي ' + daysLeft + ' يوم، وهي ضمن أفق المراجعة (' + CFG.HIGH_DAYS + ' أيام)');
+  } else if (daysLeft <= CFG.MEDIUM_DAYS){
+    add('medium', 'watch_cover', 'يكفي ' + daysLeft + ' يوم، ويحتاج متابعة');
+  }
+  if (it.qty > 0 && it.qty <= it.minLevel){
+    add('medium', 'at_min', 'الرصيد عند الحد الأدنى أو دونه');
+  }
+
+  // الصلاحية
+  if (expDays < 0){
+    add('critical', 'expired', 'منتهية الصلاحية منذ ' + (-expDays) + ' يوم');
+  } else if (expDays <= CFG.EXPIRY_HIGH_DAYS){
+    if (expDays === 0) add('high', 'expiring_soon', 'تنتهي صلاحيتها اليوم');
+    else add('medium', 'expiring_soon', 'تنتهي خلال ' + expDays + ' يوم');
+  } else if (expDays <= CFG.EXPIRY_INFO_DAYS){
+    add('info', 'expiry_watch', 'تنتهي خلال ' + expDays + ' يوم');
+  }
+
+  let severity = 'ok';
+  for (const f of flags) if (SEV_RANK[f.sev] > SEV_RANK[severity]) severity = f.sev;
+
+  // اقتراح إعادة توريد: للمراجعة فقط، ولا يُنفَّذ، ولا يُقترح لصنف منتهٍ
+  let suggested = 0;
+  if (it.avgDailyUse > 0 && expDays >= 0){
+    suggested = Math.max(0, Math.ceil(it.avgDailyUse * (it.leadTime + CFG.SAFETY_DAYS) - it.qty));
+  }
+
+  return {
+    id: it.id, name: it.name, batch: it.batch, supplier: it.supplier,
+    qty: it.qty, avgDailyUse: it.avgDailyUse, minLevel: it.minLevel, leadTime: it.leadTime,
+    expiry: it.expiry, expDays, daysLeft,
+    severity, severityLabel: SEV_LABEL[severity],
+    flags,
+    explanation: flags.length
+      ? flags.map(f => f.text).join('؛ ') + '.'
+      : 'الرصيد والصلاحية ضمن الحدود المضبوطة في النموذج.',
+    suggestedOrder: suggested
+  };
+}
+
+/** يحلل كل الأصناف ويرتبها من الأخطر إلى الأقل خطورة ثم حسب أقل تغطية */
+function analyze(items, opts){
+  const today = startOfDay((opts && opts.today) || new Date());
+  const results = items.map(it => analyzeItem(it, today));
+  results.sort((a, b) => {
+    const sd = SEV_RANK[b.severity] - SEV_RANK[a.severity];
+    if (sd !== 0) return sd;
+    const da = a.daysLeft == null ? Infinity : a.daysLeft;
+    const db = b.daysLeft == null ? Infinity : b.daysLeft;
+    return da === db ? 0 : (da < db ? -1 : 1);
+  });
+  return results;
+}
+
+function summarize(results){
+  const s = {total: results.length, critical: 0, high: 0, medium: 0, info: 0, ok: 0, expired: 0};
+  results.forEach(r => {
+    s[r.severity]++;
+    if (r.flags.some(f => f.code === 'expired')) s.expired++;
+  });
+  return s;
+}
+
+/* ---------- التقرير (Markdown) ---------- */
+function itemBlock(r){
+  const lines = [];
+  lines.push('### ' + r.name + ' (' + r.severityLabel + ')');
+  lines.push('- رقم الصنف: ' + r.id + ' · التشغيلة: ' + (r.batch || '—') + ' · الصلاحية: ' + r.expiry);
+  lines.push('- الرصيد: ' + r.qty + ' · الاستهلاك اليومي: ' + r.avgDailyUse + ' · التغطية: ' + (r.daysLeft == null ? '—' : r.daysLeft + ' يوم'));
+  lines.push('- السبب: ' + r.explanation);
+  if (r.suggestedOrder > 0) lines.push('- مقترح إعادة توريد للمراجعة (لم يُنفَّذ): ' + r.suggestedOrder + ' وحدة');
+  lines.push('');
+  return lines;
+}
+
+function buildReport(results, meta){
+  const m = meta || {};
+  const s = summarize(results);
+  const L = [];
+  L.push('# تقرير وحدة الصيدلية — MediCore AI (نموذج أولي)');
+  L.push('');
+  L.push('- **تاريخ الإعداد:** ' + (m.generatedAt || '—'));
+  L.push('- **مصدر البيانات:** ' + (m.source || 'غير محدد'));
+  L.push('- **عدد الأصناف المحللة:** ' + s.total);
+  L.push('- **الحالة:** حرجة ' + s.critical + ' · مرتفعة ' + s.high + ' · متوسطة ' + s.medium + ' · للمتابعة ' + s.info + ' · سليمة ' + s.ok);
+  L.push('- **منتهية الصلاحية:** ' + s.expired);
+  L.push('');
+
+  const urgent = results.filter(r => r.severity === 'critical' || r.severity === 'high');
+  L.push('## أصناف تحتاج إجراءً عاجلاً');
+  L.push('');
+  if (!urgent.length) L.push('لا توجد أصناف في هذه الفئة.', '');
+  urgent.forEach(r => L.push(...itemBlock(r)));
+
+  const watch = results.filter(r => r.severity === 'medium' || r.severity === 'info');
+  L.push('## أصناف للمتابعة');
+  L.push('');
+  if (!watch.length) L.push('لا توجد أصناف في هذه الفئة.', '');
+  watch.forEach(r => L.push(...itemBlock(r)));
+
+  const issues = (m.issues || []).filter(i => i.level !== 'info');
+  L.push('## ملاحظات جودة البيانات');
+  L.push('');
+  if (!issues.length) L.push('لا توجد ملاحظات جودة.');
+  issues.forEach(i => L.push('- ' + (i.row ? 'سطر ' + i.row : '') + (i.id ? ' (' + i.id + ')' : '') + ': ' + i.msg));
+  L.push('');
+
+  L.push('## ملاحظات منهجية');
+  L.push('');
+  L.push('- تُحسب مدة التغطية بقسمة الرصيد على متوسط الاستهلاك اليومي المدخل، ولا تأخذ في الحسبان الطلب المستقبلي أو المواسم.');
+  L.push('- الأرقام المقترحة لإعادة التوريد للمراجعة فقط؛ لم يُنفَّذ أي طلب شراء أو أي تعديل على المخزون.');
+  L.push('- هذا التقرير أداة دعم تشغيلي للمراجعة البشرية، وليس قراراً طبياً ولا توصية علاجية.');
+  return L.join('\n');
+}
+
+/* ---------- بيانات تجريبية اصطناعية ---------- */
+function makeSampleCSV(today){
+  const base = startOfDay(today || new Date());
+  const d = n => { const x = new Date(base); x.setDate(x.getDate() + n); return toISO(x); };
+  const rows = [
+    HEADERS.slice(),
+    ['P-001','Paracetamol 500mg tablets','PCM-2308',900,40,200,d(540),7,'مورد أ'],
+    ['P-002','Amoxicillin 500mg capsules','AMX-2401',120,15,60,d(400),5,'مورد ب'],
+    ['P-003','Insulin regular 100IU/ml vial','INS-2215',20,3,10,d(120),10,'مورد ج'],
+    ['P-004','Oral rehydration salts sachet','ORS-2310',0,25,100,d(300),7,'مورد أ'],
+    ['P-005','Ceftriaxone 1g vial','CEF-2402',60,6,20,d(250),7,'مورد ب'],
+    ['P-006','Salbutamol inhaler 100mcg','SAL-2309',15,1,5,d(20),7,'مورد ج'],
+    ['P-007','Metformin 500mg tablets','MET-2311',300,5,100,d(400),7,'مورد أ'],
+    ['P-008','Ringer lactate 500ml','RL-2403',10,4,5,d(365),3,'مورد د'],
+    ['P-009','Ampicillin 1g vial','AMP-2204',40,2,10,d(-3),7,'مورد ب'],
+    ['P-010','Ibuprofen 400mg tablets','IBU-2312',200,0,30,d(200),7,'مورد أ'],
+    ['P-011','Vitamin B complex ampoule','VB-2405',25,2,15,d(45),7,'مورد د'],
+    ['P-012','Normal saline 0.9% 1L','NS-2406',180,12,50,d(700),'','مورد ج']
+  ];
+  return rows.map(r => r.map(c => {
+    const s = String(c);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\n');
+}
+
+globalThis.MediCore = Object.freeze({
+  CFG, SEV_RANK, SEV_LABEL, HEADERS, REQUIRED,
+  parseCSV, analyze, analyzeItem, summarize, buildReport, makeSampleCSV,
+  parseISODate, toISO, daysBetween
+});
+})();
+</script>
+
+<!-- ===== طبقة الواجهة ===== -->
+<script id="ui">
+;(function(){
+'use strict';
+const C = globalThis.MediCore;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null ? '—' : Number(n).toLocaleString('en-US');
+
+const AUDIT_KEY = 'medicore-audit-v1';
+const AUDIT_MAX = 500;
+const ROLES = ['صيدلي', 'موظف استقبال', 'فني مختبر', 'موظف أشعة', 'مهندس أجهزة طبية', 'إدارة المستشفى', 'مسؤول النظام', 'مراجع الجودة'];
+const IMPORT_ROLES = ['صيدلي', 'مسؤول النظام'];
+const ACTION_LABEL = {import:'استيراد بيانات', analyze:'تحليل', report:'إنشاء تقرير', copy:'نسخ تقرير', download:'تنزيل تقرير', export:'تصدير سجل', role:'تغيير الدور'};
+const LEVEL_LABEL = {error:'خطأ', warn:'تحذير', info:'ملاحظة'};
+const STATUS_LABEL = {live:'متاح', pilot:'نموذج تجريبي يعمل', planned:'مخطط — لم يُنفَّذ'};
+
+/* الوحدات وأدوار الوصول إليها ('*' = الجميع). الإخفاء في الواجهة وليس تحكماً بالصلاحيات. */
+const MODULES = [
+  {id:'home',      label:'المنصة',              status:'live',    phase:'—',                  roles:'*'},
+  {id:'pharmacy',  label:'الصيدلية',            status:'pilot',   phase:'المرحلة الأولى',      roles:['صيدلي','إدارة المستشفى','مسؤول النظام','مراجع الجودة']},
+  {id:'reception', label:'الاستقبال',           status:'planned', phase:'المرحلة السادسة',      roles:['موظف استقبال','إدارة المستشفى','مسؤول النظام']},
+  {id:'lab',       label:'المختبر والأشعة',     status:'planned', phase:'المرحلة السادسة',      roles:['فني مختبر','موظف أشعة','إدارة المستشفى','مسؤول النظام']},
+  {id:'env',       label:'الظروف البيئية',      status:'planned', phase:'المرحلة السادسة',      roles:['مهندس أجهزة طبية','مسؤول النظام']},
+  {id:'meme',      label:'الأجهزة الطبية MEME', status:'planned', phase:'المرحلة الثانية',      roles:['مهندس أجهزة طبية','إدارة المستشفى','مسؤول النظام']},
+  {id:'audit',     label:'الصلاحيات والتدقيق',  status:'live',    phase:'—',                  roles:['مسؤول النظام','إدارة المستشفى','مراجع الجودة']}
+];
+
+/* محتوى الوحدات المخططة كما في المواصفة، دون ادعاء بأنها منفذة */
+const PLANNED = {
+  reception: {
+    title:'الاستقبال وتسجيل المرضى',
+    purpose:'تقليل زمن التسجيل وتسهيل استرجاع السجل.',
+    features:['تسجيل مريض جديد برقم طبي فريد (Medical ID)','البحث بالاسم أو الهاتف مع تحقق إضافي من الهوية','تسجيل الزيارات وتنظيم قوائم الانتظار','كشف السجلات المحتمل تكرارها','تقارير الازدحام وأوقات الانتظار للمراجعة'],
+    gates:['رقم الهاتف لا يكفي وحده لتحديد الهوية، ويلزم مسار بديل للمرضى بلا هاتف أو برقم مشترك','لا يحدد الوكيل أولوية الحالات الطبية']
+  },
+  lab: {
+    title:'المختبر والأشعة',
+    purpose:'تنظيم سير عمل الفحوصات والتصوير وربط الطلبات بالسجل الصحيح.',
+    features:['تسجيل طلبات الفحوصات وتتبع حالتها','ربط الطلبات بسجل المريض الصحيح','تنظيم طلبات الأشعة وتقاريرها','دعم التكامل عبر HL7 v2 وFHIR R4 وDICOM (Orthanc)'],
+    gates:['لا يفسر الوكيل نتائج المختبر أو الصور الطبية بديلاً عن المختص، ولا يغيّر النتائج المعتمدة','يُتحقق من إمكانات كل جهاز ونظام قبل الوعد بالتكامل معه']
+  },
+  env: {
+    title:'مراقبة الظروف البيئية والتجهيزات الحرجة',
+    purpose:'مراقبة درجات حرارة ثلاجات اللقاحات وبنك الدم ومؤشرات حرجة أخرى.',
+    features:['تسجيل قراءات الحساسات وتاريخها','كشف انقطاع الاتصال بالحساسات','تنبيهات لمراجعة المختص','MQTT أو Node-RED عند الحاجة'],
+    gates:['لا يُستخدم نموذج منخفض التكلفة كنظام إنذار معتمد دون تقييم هندسي واختبار','يُختبر انقطاع الكهرباء والاتصال وتعطل الحساسات قبل أي استخدام','لا يعتمد الإنذار الحرج على الذكاء الاصطناعي وحده']
+  },
+  meme: {
+    title:'إدارة الأجهزة الطبية (MEME)',
+    purpose:'سجل مركزي للأجهزة الطبية وصيانتها وأعطالها.',
+    features:['سجل مركزي برقم تعريف فريد ورمز QR','سجل الأعطال وطلبات الصيانة والصيانة الوقائية','تلخيص تاريخ الجهاز وكشف تكرار الأعطال','متابعة الضمان والعقود والمعايرة','قوائم الصيانة اليومية للمهندس'],
+    gates:['لا يصدر الوكيل حكماً نهائياً بأن جهازاً آمن للاستخدام دون الفحوص والاعتمادات من المختصين']
+  }
+};
+
+const state = { results: [], issues: [], source: '', audit: [], module: 'home' };
+
+/* ---------- الصلاحيات (عرض فقط) ---------- */
+const role = () => $('role').value;
+const canAccess = m => m.roles === '*' || m.roles.includes(role());
+const canImport = () => IMPORT_ROLES.includes(role());
+
+/* ---------- سجل التدقيق ---------- */
+function loadAudit(){
+  try { const v = JSON.parse(localStorage.getItem(AUDIT_KEY)); return Array.isArray(v) ? v : []; }
+  catch (e){ return []; }
+}
+function saveAudit(){
+  try { localStorage.setItem(AUDIT_KEY, JSON.stringify(state.audit)); }
+  catch (e){ /* التخزين غير متاح: يبقى السجل للجلسة الحالية فقط */ }
+}
+function audit(action, detail){
+  state.audit.unshift({t: new Date().toISOString(), role: role(), action, detail});
+  if (state.audit.length > AUDIT_MAX) state.audit.length = AUDIT_MAX;
+  saveAudit();
+  renderAudit();
+}
+
+/* ---------- رسالة مؤقتة ---------- */
+let toastTimer;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- الاستيراد والتحليل ---------- */
+function ingest(text, label, quiet){
+  const today = new Date();
+  const parsed = C.parseCSV(text, {today});
+  state.results = C.analyze(parsed.items, {today});
+  state.issues = parsed.issues;
+  state.source = label;
+  const errors = parsed.issues.filter(i => i.level === 'error').length;
+  if (!quiet) audit('import', label + ': ' + parsed.items.length + ' صنف مقبول، ' + errors + ' سطر مستبعد');
+  renderAll();
+  return {accepted: parsed.items.length, errors};
+}
+
+/* ---------- العرض ---------- */
+function cardHTML(r){
+  const sugg = r.suggestedOrder > 0
+    ? '<p class="sugg">مقترح مراجعة لإعادة التوريد: <b>' + fmt(r.suggestedOrder) + '</b> وحدة — لم يُنفَّذ</p>'
+    : '';
+  return '<article class="item sev-' + esc(r.severity) + '">' +
+    '<div class="item-head"><strong>' + esc(r.name) + '</strong>' +
+    '<span class="pill">' + esc(r.severityLabel) + '</span></div>' +
+    '<div class="meta">' + esc(r.id) + ' · تشغيلة ' + esc(r.batch || '—') + ' · ' + esc(r.supplier || '—') + '</div>' +
+    '<div class="facts">' +
+      '<span>الرصيد: <b>' + fmt(r.qty) + '</b></span>' +
+      '<span>الاستهلاك/يوم: <b>' + fmt(r.avgDailyUse) + '</b></span>' +
+      '<span>التغطية: <b>' + (r.daysLeft == null ? '—' : fmt(r.daysLeft) + ' يوم') + '</b></span>' +
+      '<span>الصلاحية: <b>' + esc(r.expiry) + '</b></span>' +
+    '</div>' +
+    '<p class="why">' + esc(r.explanation) + '</p>' + sugg +
+  '</article>';
+}
+
+function renderKPIs(){
+  const s = C.summarize(state.results);
+  const errors = state.issues.filter(i => i.level === 'error').length;
+  const cards = [
+    ['حرجة', s.critical, 'critical'],
+    ['مرتفعة', s.high, 'high'],
+    ['متوسطة', s.medium, 'medium'],
+    ['منتهية الصلاحية', s.expired, 'critical'],
+    ['أصناف محللة', s.total, ''],
+    ['أسطر مستبعدة', errors, errors ? 'high' : '']
+  ];
+  $('kpis').innerHTML = cards.map(([label, val, sev]) =>
+    '<div class="kpi' + (sev ? ' sev-' + sev : '') + '"><span class="kpi-val">' + fmt(val) +
+    '</span><span class="kpi-label">' + esc(label) + '</span></div>').join('');
+}
+
+function renderDash(){
+  if (!state.results.length){
+    $('topList').innerHTML = '<p class="empty">لا توجد بيانات محللة. ابدأ من «البيانات».</p>';
+    return;
+  }
+  const top = state.results.filter(r => r.severity === 'critical' || r.severity === 'high').slice(0, 6);
+  $('topList').innerHTML = top.length
+    ? top.map(cardHTML).join('')
+    : '<p class="empty">لا توجد أصناف حرجة أو مرتفعة في البيانات الحالية.</p>';
+}
+
+const FILTERS = {
+  attention: r => ['critical', 'high', 'medium'].includes(r.severity),
+  all: () => true,
+  critical: r => r.severity === 'critical',
+  high: r => r.severity === 'high',
+  medium: r => r.severity === 'medium',
+  info: r => r.severity === 'info',
+  ok: r => r.severity === 'ok'
+};
+function renderList(){
+  const f = FILTERS[$('filter').value] || FILTERS.attention;
+  const rows = state.results.filter(f);
+  $('analysisList').innerHTML = rows.length
+    ? rows.map(cardHTML).join('')
+    : '<p class="empty">لا توجد أصناف تطابق هذا العرض.</p>';
+}
+
+function renderIssues(){
+  $('issues').innerHTML = state.issues.length
+    ? state.issues.map(i => '<li><span class="lvl lvl-' + esc(i.level) + '">' + LEVEL_LABEL[i.level] + '</span>' +
+        (i.row ? 'سطر ' + esc(i.row) : '') + (i.id ? ' (' + esc(i.id) + ')' : '') + ': ' + esc(i.msg) + '</li>').join('')
+    : '<li>لم تُسجَّل أي ملاحظات على البيانات الحالية.</li>';
+}
+
+function renderReport(){
+  $('reportOut').textContent = C.buildReport(state.results, {
+    source: state.source,
+    generatedAt: new Date().toLocaleString('ar'),
+    issues: state.issues
+  });
+}
+
+const AUDIT_TIME = iso => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString('ar'); };
+function renderAudit(){
+  $('auditList').innerHTML = state.audit.length
+    ? state.audit.map(e => '<li>' + esc(AUDIT_TIME(e.t)) + ' · <b>' + esc(e.role) + '</b> · ' +
+        esc(ACTION_LABEL[e.action] || e.action) + ' — ' + esc(e.detail) + '</li>').join('')
+    : '<li>لا توجد إجراءات مسجلة بعد.</li>';
+}
+
+function renderAccess(){
+  $('accessTable').innerHTML = MODULES.filter(m => m.id !== 'home').map(m =>
+    '<tr><td>' + esc(m.label) + '</td><td>' +
+    (m.roles === '*' ? 'الجميع' : esc(m.roles.join('، '))) + '</td></tr>').join('');
+}
+
+function renderHome(){
+  $('modTable').innerHTML = MODULES.filter(m => m.id !== 'home').map(m =>
+    '<tr><td>' + esc(m.label) + '</td>' +
+    '<td><span class="status st-' + m.status + '">' + esc(STATUS_LABEL[m.status]) + '</span></td>' +
+    '<td>' + esc(m.phase) + '</td>' +
+    '<td>' + (canAccess(m) ? '<span class="you">نعم</span>' : 'لا') + '</td></tr>').join('');
+}
+
+function renderPlanned(id){
+  const p = PLANNED[id];
+  $('plannedBody').innerHTML =
+    '<h2>' + esc(p.title) + ' <span class="status st-planned">مخطط — لم يُنفَّذ</span></h2>' +
+    '<p class="lead">' + esc(p.purpose) + '</p>' +
+    '<div class="card"><h3>ما ستقدمه الوحدة</h3><ul class="bul">' +
+      p.features.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></div>' +
+    p.gates.map(g => '<div class="gate"><b>شرط قبل الاستخدام:</b> ' + esc(g) + '</div>').join('') +
+    '<p class="lead" style="margin-top:12px">لا تُعرض هذه الوحدة كمنفذة. ستُضاف بعد اجتياز مراحل الأولوية السابقة في خطة التطوير.</p>';
+}
+
+function renderAll(){
+  renderKPIs();
+  renderDash();
+  renderList();
+  renderIssues();
+  renderReport();
+  renderAudit();
+  renderHome();
+  renderAccess();
+  applyImportPermission();
+}
+
+function applyImportPermission(){
+  const ok = canImport();
+  ['btnAnalyzeText','btnSample','btnTemplate'].forEach(id => $(id).disabled = !ok);
+  $('fileInput').disabled = !ok;
+  $('fileLabel').style.pointerEvents = ok ? '' : 'none';
+  $('fileLabel').style.opacity = ok ? '' : '.5';
+  $('importNote').textContent = ok ? '' : 'استيراد البيانات متاح للصيدلي ومسؤول النظام فقط. دورك الحالي للعرض والمراجعة.';
+}
+
+/* ---------- التنزيل والنسخ ---------- */
+function download(name, content, type){
+  const blob = new Blob([content], {type: type + ';charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+function stamp(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+}
+
+async function copyReport(){
+  const text = $('reportOut').textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('تم نسخ التقرير');
+    audit('copy', 'نسخ تقرير الصيدلية');
+  } catch (e){
+    const r = document.createRange(); r.selectNodeContents($('reportOut'));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    toast('تعذّر النسخ التلقائي — حدّد النص يدوياً');
+  }
+}
+
+/* ---------- التنقل ---------- */
+const VIEW_FOR = {home:'view-home', pharmacy:'view-pharmacy', audit:'view-audit'};
+
+function renderNav(){
+  const nav = $('modNav');
+  nav.innerHTML = MODULES.filter(canAccess).map(m =>
+    '<button class="tab" role="tab" data-mod="' + m.id + '">' + esc(m.label) + '</button>').join('');
+  nav.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showModule(b.dataset.mod)));
+}
+
+function showModule(id){
+  const mod = MODULES.find(m => m.id === id);
+  if (!mod || !canAccess(mod)) id = 'home';
+  state.module = id;
+  $('modNav').querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mod === id)));
+  document.querySelectorAll('main > .view').forEach(v => v.hidden = true);
+  if (PLANNED[id]){
+    renderPlanned(id);
+    $('view-planned').hidden = false;
+  } else {
+    $(VIEW_FOR[id]).hidden = false;
+  }
+}
+
+function showSub(name){
+  document.querySelectorAll('.subnav .tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.sub === name)));
+  document.querySelectorAll('.sub').forEach(s => s.hidden = s.id !== 'sub-' + name);
+}
+
+/* ---------- التهيئة ---------- */
+function init(){
+  $('role').innerHTML = ROLES.map(r => '<option>' + esc(r) + '</option>').join('');
+  state.audit = loadAudit();
+
+  $('role').addEventListener('change', () => {
+    renderNav();
+    showModule(state.module);
+    applyImportPermission();
+    renderHome();
+    audit('role', 'تغيير الدور إلى ' + role());
+  });
+
+  document.querySelectorAll('.subnav .tab').forEach(b => b.addEventListener('click', () => showSub(b.dataset.sub)));
+  $('filter').addEventListener('change', renderList);
+  $('btnRebuild').addEventListener('click', () => { renderReport(); audit('report', 'إعادة بناء تقرير الصيدلية'); toast('تم تحديث التقرير'); });
+  $('btnCopy').addEventListener('click', copyReport);
+  $('btnDownload').addEventListener('click', () => {
+    download('medicore-pharmacy-report-' + stamp() + '.md', $('reportOut').textContent, 'text/markdown');
+    audit('download', 'تنزيل تقرير الصيدلية (Markdown)');
+  });
+
+  $('btnAnalyzeText').addEventListener('click', () => {
+    const r = ingest($('csvInput').value, 'نص ملصوق', false);
+    toast('تم التحليل: ' + r.accepted + ' صنف مقبول');
+  });
+  $('fileInput').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 1024 * 1024){ toast('الملف أكبر من 1 ميغابايت'); return; }
+    const text = await file.text();
+    $('csvInput').value = text;
+    const r = ingest(text, 'ملف: ' + file.name, false);
+    toast('تم استيراد ' + r.accepted + ' صنف');
+  });
+  $('btnSample').addEventListener('click', () => {
+    const text = C.makeSampleCSV(new Date());
+    $('csvInput').value = text;
+    ingest(text, 'بيانات تجريبية اصطناعية', false);
+    toast('تم تحميل البيانات التجريبية');
+  });
+  $('btnTemplate').addEventListener('click', () => {
+    $('csvInput').value = C.HEADERS.join(',') + '\n';
+    toast('تم وضع القالب الفارغ في المحرر');
+  });
+
+  $('btnExportAudit').addEventListener('click', () => {
+    download('medicore-audit-' + stamp() + '.json', JSON.stringify(state.audit, null, 2), 'application/json');
+    audit('export', 'تصدير سجل التدقيق (JSON)');
+  });
+
+  // تحميل أولي بالبيانات التجريبية دون تسجيلها في السجل
+  const sample = C.makeSampleCSV(new Date());
+  $('csvInput').value = sample;
+  ingest(sample, 'بيانات تجريبية اصطناعية', true);
+
+  renderNav();
+  showSub('dash');
+  showModule('home');
+}
+
+init();
+})();
+</script>
+</body>
+</html>
